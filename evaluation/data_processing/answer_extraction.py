@@ -261,12 +261,18 @@ def extract_math_few_shot_cot_answer(question, reasoning, task):
 def extract_last_single_answer(question, reasoning, task):
     return extract_answer(reasoning, exhaust=False)
 
+def _extract_last_number(text):
+    # Strip thousands separators first, and use the same number pattern as
+    # extract_answer() so a trailing period is not included in the result.
+    pred = regex.findall(r'-?\d*\.?\d+', text.replace(',', ''))
+    return pred[-1] if pred else None
+
 def extract_gsm_few_shot_cot_answer(question, reasoning, task):
     if 'Q: ' in reasoning:
         reasoning = reasoning.split("Q: ", 1)[0]
-    pred = [s for s in regex.findall(r'-?\d+\.?\d*', reasoning)]
-    if pred:
-        return pred[-1]
+    pred = _extract_last_number(reasoning)
+    if pred is not None:
+        return pred
     else:
         return "[invalid]"
 
@@ -328,9 +334,8 @@ def extract_cmath_few_shot_test(question, reasoning, task):
         ans = ans.split("\n")[0]
         ans = ans.strip("：")
         ans = ans.strip("。")
-        try:
-            ans = [s for s in regex.findall(r'-?\d+\.?\d*', ans)][-1]
-        except:
+        ans = _extract_last_number(ans)
+        if ans is None:
             print(f"DEBUG CMATH: {reasoning}", flush=True)
             ans = "[invalid]"
     else:
