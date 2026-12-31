@@ -1,9 +1,10 @@
 import regex
 from copy import deepcopy
+from math import isclose
 from eval.eval_utils import math_equal
 from eval.ocwcourses_eval_utils import normalize_numeric, numeric_equality, normalize_symbolic_equation, SymbolicMathMixin
 
-def is_correct(item, pred_key='prediction', prec=1e-3):
+def is_correct(item, pred_key='prediction', prec=1e-4):
     pred = item[pred_key]
     ans = item['answer']
     if isinstance(pred, list) and isinstance(ans, list):
@@ -34,7 +35,12 @@ def is_correct(item, pred_key='prediction', prec=1e-3):
         else:
             label = False
             try:
-                label = abs(float(regex.sub(r',', '', str(pred))) - float(regex.sub(r',', '', str(ans)))) < prec
+                pred_num = float(regex.sub(r',', '', str(pred)))
+                ans_num = float(regex.sub(r',', '', str(ans)))
+                label = pred_num == ans_num or (
+                    not (pred_num.is_integer() and ans_num.is_integer())
+                    and isclose(pred_num, ans_num, rel_tol=prec)
+                )
             except:
                 pass
             label = label or (ans and pred == ans) or math_equal(pred, ans)
@@ -43,7 +49,7 @@ def is_correct(item, pred_key='prediction', prec=1e-3):
         print(item, flush=True)
         raise NotImplementedError()
 
-def eval_math(item, pred_key='prediction', prec=1e-3):
+def eval_math(item, pred_key='prediction', prec=1e-4):
     pred = item[pred_key]
     if pred_key == 'program_output' and isinstance(pred, str):
         pred = [pred]
@@ -69,12 +75,12 @@ def eval_math(item, pred_key='prediction', prec=1e-3):
     })
     return is_correct(item, pred_key=pred_key, prec=prec)
 
-def eval_last_single_answer(item, pred_key='prediction', prec=1e-3):
+def eval_last_single_answer(item, pred_key='prediction', prec=1e-4):
     for key in [pred_key, 'answer']:
         assert isinstance(item[key], str), f"{key} = `{item[key]}` is not a str"
     return is_correct(item, pred_key=pred_key, prec=prec)
 
-def eval_agieval_gaokao_math_cloze(item, pred_key='prediction', prec=1e-3):
+def eval_agieval_gaokao_math_cloze(item, pred_key='prediction', prec=1e-4):
     if pred_key == 'program_output' and isinstance(item[pred_key], str):
         item[pred_key] = [item[pred_key]]
     for key in [pred_key, 'answer']:
@@ -109,7 +115,7 @@ def eval_agieval_gaokao_math_cloze(item, pred_key='prediction', prec=1e-3):
     else:
         return False
 
-def eval_agieval_gaokao_mathqa(item, pred_key='prediction', prec=1e-3):
+def eval_agieval_gaokao_mathqa(item, pred_key='prediction', prec=1e-4):
     if pred_key == 'program_output' and isinstance(item[pred_key], str):
         item[pred_key] = [item[pred_key]]
     pred_str = " ".join(item[pred_key])
@@ -122,15 +128,15 @@ def eval_agieval_gaokao_mathqa(item, pred_key='prediction', prec=1e-3):
             idx = pred_str.index(t)
     return tag == ans
 
-def eval_math_sat(item, pred_key='prediction', prec=1e-3):
+def eval_math_sat(item, pred_key='prediction', prec=1e-4):
     for key in [pred_key, 'answer']:
         assert isinstance(item[key], str), f"{key} = `{item[key]}` is not a str"
     return item[pred_key].lower() == item['answer'].lower()
 
-def eval_mmlu_stem(item, pred_key='prediction', prec=1e-3):
+def eval_mmlu_stem(item, pred_key='prediction', prec=1e-4):
     return eval_math_sat(item, pred_key=pred_key, prec=prec)
 
-def eval_ocwcourses(item, pred_key='prediction', prec=1e-3):
+def eval_ocwcourses(item, pred_key='prediction', prec=1e-4):
     INVALID_ANSWER = "[invalidanswer]"
     for key in [pred_key, 'answer']:
         assert isinstance(item[key], str), f"{key} = `{item[key]}` is not a str"
@@ -168,5 +174,5 @@ def eval_ocwcourses(item, pred_key='prediction', prec=1e-3):
 
     return acc
 
-def eval_minif2f_isabelle(item, pred_key='prediction', prec=1e-3):
+def eval_minif2f_isabelle(item, pred_key='prediction', prec=1e-4):
     return True
