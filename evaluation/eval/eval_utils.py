@@ -204,7 +204,10 @@ def math_equal(prediction: Union[bool, float, str],
             for item in gt_result:
                 try:
                     if is_close:
-                        if isclose(item, prediction, abs_tol=1e-3):
+                        if item == prediction or (
+                            not (item.is_integer() and prediction.is_integer())
+                            and isclose(item, prediction, rel_tol=1e-4)
+                        ):
                             return True
                     else:
                         if item == prediction:
@@ -298,7 +301,9 @@ def symbolic_equal(a, b):
         pass
 
     try:
-        if isclose(N(a), N(b), abs_tol=1e-3):
+        if getattr(a, 'is_Rational', False) and getattr(b, 'is_Rational', False):
+            return False
+        if isclose(N(a), N(b), rel_tol=1e-4):
             return True
     except:
         pass
